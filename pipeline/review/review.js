@@ -31,10 +31,10 @@ async function copy(text) {
 }
 const KINDS = ['change', 'cut', 'keep', 'question'],
   // What each kind of mark means, in plain words: the button, the line under it, and the note's prompt.
-  KIND_INFO = {change: {label: 'Change it', hint: 'Tell Claude what to do differently in this part.', ask: 'What should change? e.g. make this chart bigger'},
+  KIND_INFO = {change: {label: 'Change it', hint: 'Tell the editor what to do differently in this part.', ask: 'What should change? e.g. make this chart bigger'},
     cut: {label: 'Remove it', hint: 'This part comes out of the video.', ask: 'Anything to add? e.g. cut the pause before "First"'},
     keep: {label: 'Keep it', hint: 'Leave this part exactly as it is.', ask: 'Optional: what you like about it'},
-    question: {label: 'Ask a question', hint: 'Claude answers you here; nothing in the video changes.', ask: 'Your question, e.g. why is the text orange here?'}}, STATUS_NAMES = {open: 'Open', 'in-progress': 'In progress', done: 'Done'};
+    question: {label: 'Ask a question', hint: 'The editor answers you here; nothing in the video changes.', ask: 'Your question, e.g. why is the text orange here?'}}, STATUS_NAMES = {open: 'Open', 'in-progress': 'In progress', done: 'Done'};
 const project = new URLSearchParams(location.search).get('project');
 
 if (!project) await listProjects(); else await review(project).catch(error => { $('title').textContent = 'Cannot open this project'; $('list').hidden = false; $('list').replaceChildren(h('p', {}, error.message), h('p', {}, h('a', {href: '/pipeline/review/', style: 'color:var(--cyan)'}, 'All projects'))); document.body.classList.add('listing'); });
@@ -231,7 +231,7 @@ async function review(name) {
   $('composer').addEventListener('submit', async e => {
     e.preventDefault(); const s = state.sel, note = $('note').value.trim();
     if (!s) return; if (!note) { $('note').focus(); toast('Write what should happen here first', true); return; }
-    const locked = busySection(s.start, s.end); if (locked) { toast(`Claude is changing ${locked.title || locked.id} right now. Notes there are locked until it is done.`, true); return; }
+    const locked = busySection(s.start, s.end); if (locked) { toast(`The editor is changing ${locked.title || locked.id} right now. Notes there are locked until it is done.`, true); return; }
     const data = {round: ROUND, start: s.start, end: s.end, note, kind: state.kind, section: touching(sections, s.start, s.end)[0]?.id ?? '', ref: ref(s.start, s.end), shots: state.shots};
     try {
       if (state.editing) { const id = state.editing; await send('PATCH', `${api}review/marks/${id}`, data); toast('Mark updated'); if (state.applyNext) { state.applyNext = false; await applyMark(id); } }
@@ -252,8 +252,8 @@ async function review(name) {
     const current = m => Boolean(state.sel) && Math.abs(m.start - state.sel.start) < .02 && Math.abs(m.end - state.sel.end) < .02;
     $('mark-list').replaceChildren(...(shown.length ? shown.map(m => {
       // A note reads like a chat message (the Frame.io pattern): who, when, the moment as a time chip, the words.
-      // Edit / delete appear as icons on hover; Claude's reply sits under it like a reply in a thread.
-      // Open notes show an "Apply now" button at all times. Once pressed (or while Claude works on this section for
+      // Edit / delete appear as icons on hover. The editor's reply sits under it like a reply in a thread.
+      // Open notes show an "Apply now" button at all times. Once pressed (or while the editor works on this section for
       // another note) the section is locked: its notes cannot be edited or deleted and no new note can be added there.
       const stop = fn => e => { e.stopPropagation(); fn(); }, done = isDone(m), locked = lockedFor(m);
       const icon = (label, path, fn, cls = '') => h('button', {type: 'button', class: `ic ${cls}`, title: label, 'aria-label': label, onclick: stop(fn)},
@@ -267,15 +267,15 @@ async function review(name) {
               !locked && h('span', {class: 'tools'},
                 icon('Edit', 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4', () => edit(m)),
                 icon('Delete', 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', remove, 'danger')),
-              !done && !locked && h('button', {type: 'button', class: 'apply-now', title: 'Claude changes just this part of the video now. The part is locked until it is done.', onclick: stop(() => applyMark(m.id))}, 'Apply now'),
-              locked && h('span', {class: 'lock', title: 'Claude is changing this part: notes here are locked until it is done'}, svg('M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'), 'Locked')),
+              !done && !locked && h('button', {type: 'button', class: 'apply-now', title: 'The editor changes just this part of the video now. The part is locked until it is done.', onclick: stop(() => applyMark(m.id))}, 'Apply now'),
+              locked && h('span', {class: 'lock', title: 'The editor is changing this part: notes here are locked until it is done'}, svg('M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'), 'Locked')),
             h('p', {class: 'note'}, h('span', {class: 'tc'}, clock(m.start)), m.note),
             m.shots?.length ? h('div', {class: 'shots'}, m.shots.map(path => h('a', {class: 'shot', href: base + path, target: '_blank', onclick: e => e.stopPropagation()}, h('img', {src: base + path, alt: 'Screenshot', loading: 'lazy'})))) : null,
             jobOf(m) && (jobOf(m).marks ?? []).includes(m.id) ? h('p', {class: `jobline ${jobOf(m).state}`, title: jobOf(m).error || jobOf(m).step || ''}, h('i'), JOB_NAMES[jobOf(m).state] ?? jobOf(m).state, jobOf(m).state === 'failed' && jobOf(m).error ? `: ${jobOf(m).error}` : '')
-              : m.status === 'in-progress' && !m.reply && h('p', {class: 'working'}, 'Claude is working on this…'))),
+              : m.status === 'in-progress' && !m.reply && h('p', {class: 'working'}, 'The editor is working on this…'))),
         m.reply && h('div', {class: 'msg reply'},
-          h('span', {class: 'avatar claude'}, 'C'),
-          h('div', {class: 'body'}, h('div', {class: 'who'}, h('b', {}, 'Claude')), h('p', {class: 'note'}, m.reply))));
+          h('span', {class: 'avatar claude'}, 'E'),
+          h('div', {class: 'body'}, h('div', {class: 'who'}, h('b', {}, 'Editor')), h('p', {class: 'note'}, m.reply))));
     }) : [h('p', {class: 'empty'}, all.length ? 'Everything is done. “All” shows the finished notes.' : 'No notes yet. Pause on a moment and type what should change.')]));
     markRow.replaceChildren(...all.map(m => h('div', {class: `mk${isDone(m) ? ' done' : ''}`, 'data-kind': m.kind, title: `${m.id} · ${m.kind} · ${STATUS_NAMES[m.status]} · ${m.note}`, style: `left:${pct(m.start)};width:${pct(m.end - m.start)}`, onclick: () => select(m.start, m.end, true)})));
     for (const [i, el] of secEls.entries()) { const n = open.filter(m => touching([sections[i]], m.start, m.end).length).length, badge = el.querySelector('.n'); badge.hidden = !n; badge.textContent = String(n); }
@@ -296,10 +296,10 @@ async function review(name) {
     if (before !== after && !first) thumbnails();
   }
   // ----- parts of the video being changed: one job per section (npm run patch), shown on the timeline and on the notes -----
-  const JOB_NAMES = {trimming: '✂ Cutting', editing: 'Claude is editing', rendering: 'Rendering', queued: 'Waiting to splice in', assembling: 'Splicing in', done: 'Updated ✓', failed: 'Failed'};
+  const JOB_NAMES = {trimming: '✂ Cutting', editing: 'The editor is editing', rendering: 'Rendering', queued: 'Waiting to splice in', assembling: 'Splicing in', done: 'Updated ✓', failed: 'Failed'};
   const jobOf = m => state.jobs[m.section] ?? state.jobs[`${m.start}-${m.end}`];
   const ACTIVE = new Set(['trimming', 'editing', 'rendering', 'queued', 'assembling']);
-  // A note counts as done as soon as its section's update has landed ("Updated ✓"), even before Claude records the
+  // A note counts as done as soon as its section's update has landed ("Updated ✓"), even before the editor records the
   // reply a moment later: otherwise it sat in To do with an "Apply now" button under a green Updated pill. A note
   // reopened (or edited) after that update is open again.
   const isDone = m => { if (m.status === 'done') return true; const j = jobOf(m); return j?.state === 'done' && (j.marks ?? []).includes(m.id) && Date.parse(m.updated ?? m.created) <= (j.finished ?? j.updated ?? 0); };
@@ -315,7 +315,7 @@ async function review(name) {
   }
   async function applyMark(id) {
     state.applying.add(id); drawMarks();
-    try { const r = await send('POST', `${api}review/marks/${id}/apply`); toast(`Claude is changing ${r.section}. Keep reviewing: other parts can change at the same time.`); await refresh(); }
+    try { const r = await send('POST', `${api}review/marks/${id}/apply`); toast(`The editor is changing ${r.section}. Keep reviewing: other parts can change at the same time.`); await refresh(); }
     catch (error) { toast(error.message, true); }
     finally { state.applying.delete(id); drawMarks(); }
   }
@@ -459,7 +459,7 @@ async function review(name) {
     requestAnimationFrame(tick);
   });
 
-  // ----- "Make a new version": Claude Code applies the open notes and re-makes (dashboard/serve.mjs, /apply) -----
+  // ----- "Make a new version": The editor applies the open notes and re-makes (dashboard/serve.mjs, /apply) -----
   const remake = $('remake'), panel = $('apply');
   let applyRun = null, dismissed = null;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -474,13 +474,13 @@ async function review(name) {
     const {apply: run, open} = await getJson(api + 'apply'), was = applyRun?.running; applyRun = run;
     remake.hidden = !open && !run?.running; remake.disabled = Boolean(run?.running);
     const mins = run ? Math.max(0, Math.round(((run.finished ?? Date.now()) - run.started) / 60000)) : 0;
-    remake.textContent = run?.running ? 'Claude is making it…' : `Make a new version · ${plural(open, 'note')}`;
+    remake.textContent = run?.running ? 'The editor is making it…' : `Make a new version · ${plural(open, 'note')}`;
     if (run && dismissed !== run.started) {
-      const title = run.running ? `Claude is applying your notes · ${mins} min · ${plural(run.steps ?? 0, 'step')}` : run.code === 0 ? 'New version ready' : 'Claude stopped before finishing';
-      const last = run.running ? run.log.at(-1) : run.code === 0 ? 'Pick it in Version, or watch cut.mp4 (the newest). Your previous cut is kept as a cut-v file.' : 'Open the details below, or tell Claude in your terminal "the remake from the review page failed".';
+      const title = run.running ? `The editor is applying your notes · ${mins} min · ${plural(run.steps ?? 0, 'step')}` : run.code === 0 ? 'New version ready' : 'The editor stopped before finishing';
+      const last = run.running ? run.log.at(-1) : run.code === 0 ? 'Pick it in Version, or watch cut.mp4 (the newest). Your previous cut is kept as a cut-v file.' : 'Open the details below, or tell your coding agent "the remake from the review page failed".';
       showApply(title, last, run.log.join('\n'), !run.running);
     }
-    if (was && !run.running) toast(run.code === 0 ? 'New version ready' : 'Claude stopped before finishing', run.code !== 0);
+    if (was && !run.running) toast(run.code === 0 ? 'New version ready' : 'The editor stopped before finishing', run.code !== 0);
   }
   remake.addEventListener('click', async () => {
     remake.disabled = true;
@@ -488,9 +488,9 @@ async function review(name) {
       const r = await fetch(api + 'apply', {method: 'POST'}), out = await r.json().catch(() => ({}));
       if (r.status === 501) {
         let copied = true; try { await navigator.clipboard.writeText(out.prompt); } catch { copied = false; }
-        showApply('Claude Code is not installed here', copied ? 'Copied the request: paste it into your coding agent.' : out.prompt, '', true);
+        showApply(out.error || 'The editing agent is unavailable', copied ? 'Copied the request: paste it into your coding agent.' : out.prompt, '', true);
       } else if (!r.ok) toast(out.error || 'Could not start', true);
-      else { dismissed = null; toast('Claude is applying your notes…'); }
+      else { dismissed = null; toast('The editor is applying your notes…'); }
     } catch (error) { toast(error.message, true); }
     await refreshApply().catch(() => {});
   });

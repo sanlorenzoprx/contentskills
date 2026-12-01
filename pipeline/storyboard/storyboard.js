@@ -7,7 +7,7 @@
 // a still in out/review/), preview (narration exists: free draft voice or their own), your video (out/cut.mp4).
 // The picture is the rough-draft player (/pipeline/draft/?render=1, the same frames the final video is drawn from).
 // Feedback is stored as review marks with "stage": "storyboard" in projects/<name>/review.json:
-//   a change request  kind "change", status "open"   → `npm run review <name>` lists it for Claude Code
+//   a change request  kind "change", status "open"   → `npm run review <name>` lists it for the coding agent
 //   a 👍               kind "keep",   status "done"   → ref "fp:<scene fingerprint>", so a 👍 on an older version shows as stale
 // "Make my video" is refused while change requests are open; it records the approval and runs `node pipeline/make.mjs`.
 import {buildTimeline, pickOf} from '/pipeline/timeline.js';
@@ -30,7 +30,7 @@ const h = (tag, attrs = {}, ...children) => {
 };
 const secs = t => t.toFixed(1);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-/** A short fingerprint of a scene's content, to notice that Claude changed it. */
+/** A short fingerprint of a scene's content, to notice when the storyboard changes. */
 const fingerprint = value => { let x = 5381; for (const ch of JSON.stringify(value ?? '')) x = (x * 33 + ch.charCodeAt(0)) >>> 0; return x.toString(36); };
 const store = {get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
 let toastTimer;
@@ -210,7 +210,7 @@ async function board() {
   const updated = s => {
     const like = likeOf(s);
     if (like && like.ref !== `fp:${s.fp}`) return true;                                     // liked an older version
-    if (asksOf(s).some(m => m.status === 'done' && m.reply && Date.parse(m.updated) > (seen[s.id]?.at ?? 0))) return true;   // Claude answered since
+    if (asksOf(s).some(m => m.status === 'done' && m.reply && Date.parse(m.updated) > (seen[s.id]?.at ?? 0))) return true;   // the editor answered since
     return !firstVisit && seen[s.id] && seen[s.id].fp !== s.fp;
   };
   function markSeen() { const now = Date.now(); for (const s of scenes) seen[s.id] = {fp: s.fp, at: now}; store.set(`sb:${project}:seen`, seen); }
@@ -346,7 +346,7 @@ async function board() {
     const old = status && glance.made < status.modified - 2000;       // the storyboard changed after these frames were drawn
     $('glance').hidden = false;
     $('glance').replaceChildren(h('h2', {}, 'Your video at a glance'),
-      h('p', {class: old ? 'old' : ''}, old ? 'These pictures are from an older version of the storyboard. Ask Claude to refresh them.' : `One picture every ${glance.step} s, as the video will look. Click one to jump there.`),
+      h('p', {class: old ? 'old' : ''}, old ? 'These pictures are from an older version of the storyboard. Ask your coding agent to refresh them.' : `One picture every ${glance.step} s, as the video will look. Click one to jump there.`),
       h('div', {class: 'row'}, glance.frames.map(f => h('button', {type: 'button', title: `${secs(f.t)} s`, onclick: () => scrubTo(f.t)},
         h('img', {src: `/projects/${project}/out/review/strip/${f.file}?v=${glance.made}`, alt: `The video at ${secs(f.t)} s`, loading: 'lazy'}), h('span', {}, `${secs(f.t)} s`)))));
   }
@@ -384,9 +384,9 @@ async function board() {
     const lines = [];
     if (make?.running) lines.push(h('b', {}, 'Making your video… '), `started ${new Date(make.started).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}. You can close this page.`);
     else if (make && make.code === 0) lines.push(h('b', {}, 'Your video is ready. '), h('a', {href: `/pipeline/review/?project=${project}`}, 'Watch it →'));
-    else if (make && make.qa === 'FAIL') lines.push(h('b', {class: 'bad'}, 'Your video is made, but it failed the quality check. '), 'Tell Claude “fix the quality check”, or ', h('a', {href: `/pipeline/review/?project=${project}`}, 'watch it →'));
-    else if (make && make.code !== 0) lines.push(h('b', {class: 'bad'}, 'Something went wrong while making it. '), 'Tell Claude “the make failed”. The details are below.');
-    else if (open) lines.push(h('b', {}, `${plural(open, 'note')} saved.`), ' Send them to Claude to apply, then make the video.');
+    else if (make && make.qa === 'FAIL') lines.push(h('b', {class: 'bad'}, 'Your video is made, but it failed the quality check. '), 'Tell your coding agent “fix the quality check”, or ', h('a', {href: `/pipeline/review/?project=${project}`}, 'watch it →'));
+    else if (make && make.code !== 0) lines.push(h('b', {class: 'bad'}, 'Something went wrong while making it. '), 'Tell your coding agent “the make failed”. The details are below.');
+    else if (open) lines.push(h('b', {}, `${plural(open, 'note')} saved.`), ' Send them to your coding agent to apply, then make the video.');
     else if (!pictures) lines.push(h('b', {}, 'Pictures on the way…'));
     else lines.push(h('b', {}, 'Type a note on any scene to change it,'), ' or make the video as it is.');
     $('state').replaceChildren(...lines);
@@ -394,8 +394,8 @@ async function board() {
     const btn = $('approve');
     btn.disabled = Boolean(make?.running) || (!open && !pictures);
     btn.dataset.mode = open ? 'notes' : 'make';
-    btn.textContent = make?.running ? 'Making…' : open ? 'Send my notes to Claude' : status.video && a.approved ? 'Make it again' : 'Make my video';
-    btn.title = open ? 'Copies one line to paste into Claude Code; it applies every note' : !pictures ? 'Wait until every scene has its picture' : '';
+    btn.textContent = make?.running ? 'Making…' : open ? 'Copy my notes for the editor' : status.video && a.approved ? 'Make it again' : 'Make my video';
+    btn.title = open ? 'Copies one line to paste into your coding agent; it applies every note' : !pictures ? 'Wait until every scene has its picture' : '';
     const chars = (storyboard.shots ?? []).reduce((n, s) => n + (s.narration?.length ?? 0), 0);
     const paid = want === 'elevenlabs' && have !== 'elevenlabs';
     $('cost').textContent = !make?.running && paid ? `uses about ${Math.ceil(chars / 50) * 50} ElevenLabs credits` : '';   // only shown when it costs something
@@ -414,17 +414,17 @@ async function board() {
   });
   $('copy').addEventListener('click', async () => {
     const text = `Apply my storyboard changes for ${project} (npm run review ${project}).`;
-    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Claude Code.'); } catch { toast(text); }
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into your coding agent.'); } catch { toast(text); }
   });
 
-  // ----- keep in step with Claude: requests it answers, a storyboard it changes, a make that runs
+  // ----- keep in step with the editor: requests it answers, a storyboard it changes, a make that runs
   let shownModified = null;
   async function refresh() {
     const [review, state] = await Promise.all([fetch(api + 'review', {cache: 'no-store'}).then(r => r.json()), fetch(api + 'storyboard', {cache: 'no-store'}).then(r => r.json())]);
     const next = review.marks.filter(m => m.stage === 'storyboard');
     const changed = JSON.stringify(next) !== JSON.stringify(notes) || state.modified !== status?.modified;
     notes = next; status = state;
-    if (shownModified && state.modified !== shownModified) { toast('Claude changed the storyboard. Loading the new version…'); setTimeout(() => location.reload(), 900); return; }
+    if (shownModified && state.modified !== shownModified) { toast('The storyboard changed. Loading the new version…'); setTimeout(() => location.reload(), 900); return; }
     shownModified ??= state.modified;
     if (changed) { drawGlance(); drawScenes(); }
     drawState();

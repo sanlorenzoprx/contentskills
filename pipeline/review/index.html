@@ -16,7 +16,7 @@
   <span id="counts" hidden></span>
   <label class="field" id="version-field" hidden>Watching <select id="version" aria-label="Which version to watch"></select></label>
   <span id="older" hidden></span>
-  <button id="remake" class="remake" hidden title="Claude applies every open note and makes a new version (this one is kept)">Make a new version</button>
+  <button id="remake" class="remake" hidden title="The editor applies every open note and makes a new version (this one is kept)">Make a new version</button>
   <button id="finish" class="finish" hidden title="Happy with it? Saves this version as your final video and downloads it">Finish video ✓</button>
   <span id="final" class="final-badge" hidden><b>✓ Finished</b><a id="final-dl" class="dl" href="#" download>Download video ↓</a><button id="reopen" title="Take it back to editing">Keep editing</button></span>
   <a class="link" id="draft-link" href="/pipeline/draft/" hidden>Rough draft →</a>
@@ -28,7 +28,7 @@
   <button id="apply-close" aria-label="Hide">×</button>
   <b id="apply-title"></b>
   <p id="apply-last"></p>
-  <details id="apply-more"><summary>What Claude is doing (also in the terminal running npm run dashboard)</summary><pre id="apply-log"></pre></details>
+  <details id="apply-more"><summary>What the editor is doing (also in the terminal running npm run dashboard)</summary><pre id="apply-log"></pre></details>
 </aside>
 
 <div id="app" hidden>
@@ -60,7 +60,7 @@
         <form id="composer" hidden>
           <textarea id="note" rows="2" placeholder="What should change? e.g. make this chart bigger" aria-label="Note"></textarea>
           <div id="shots" class="shots" hidden></div>
-          <div class="row"><button type="button" id="save-apply" class="primary" title="⌘↵ · Save the note and let Claude change just this part of the video now. Keep reviewing: other parts can be changed at the same time.">Fix Now</button><button type="submit" id="save" title="Save the note to the to-do list without changing the video yet" class="quiet">Add TODO</button><button type="button" id="shot" class="quiet" title="Attach the frame on screen to this note (saved in the project's review-shots/)">Add Screenshot</button><button type="button" id="cancel" class="quiet" hidden>Cancel</button><span class="hint" id="composer-hint">⌘↵ to fix now</span></div>
+          <div class="row"><button type="button" id="save-apply" class="primary" title="⌘↵ · Save the note and let the editor change just this part of the video now. Keep reviewing: other parts can be changed at the same time.">Fix Now</button><button type="submit" id="save" title="Save the note to the to-do list without changing the video yet" class="quiet">Add TODO</button><button type="button" id="shot" class="quiet" title="Attach the frame on screen to this note (saved in the project's review-shots/)">Add Screenshot</button><button type="button" id="cancel" class="quiet" hidden>Cancel</button><span class="hint" id="composer-hint">⌘↵ to fix now</span></div>
         </form>
         <div id="here"></div>
       </div>

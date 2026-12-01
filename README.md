@@ -32,9 +32,35 @@ setup https://github.com/blotato/contentskills
 As a Claude Code plugin: `/plugin marketplace add blotato/contentskills`, then
 `/plugin install contentskills --marketplace blotato/contentskills`
 
+### Run in GitHub Codespaces
+
+Open a Codespace for this fork. In the default Codespaces image, run these commands from its terminal:
+
+```sh
+nvm install 22
+sudo apt-get update
+sudo apt-get install -y ffmpeg git-lfs pipx libnss3 libgbm1 libatk-bridge2.0-0 libasound2
+pipx install uv
+export PATH="$HOME/.local/bin:$PATH"
+npm run setup
+npm run dashboard
+```
+
+Open port `4600` in the **Ports** tab with visibility set to **Private**. Use the port printed by the dashboard if it selects a different one.
+
+### Choose the dashboard editor
+
+The `Fix Now` and `Make a new version` buttons use Claude Code by default. To use Codex, install and sign in to the [Codex CLI](https://developers.openai.com/codex/cli), then start the dashboard with:
+
+```sh
+CONTENTSKILLS_EDIT_AGENT=codex npm run dashboard
+```
+
+Set `CONTENTSKILLS_EDIT_MODEL` to override the selected CLI's default model. On PowerShell, set `$env:CONTENTSKILLS_EDIT_AGENT = 'codex'` before `npm run dashboard`. Storyboards, captions, rendering and QA work with either editor. The CLI handles its own authentication.
+
 ## How to use it
 
-Open Claude Code in the `~/contentskills` folder and ask. Drag a video into the chat when a prompt needs one.
+Open your coding agent in the `~/contentskills` folder and ask. Drag a video into the chat when a prompt needs one.
 
 | To | Say |
 | --- | --- |
