@@ -15,9 +15,10 @@ export async function openDraft(project, {width, height, scale = 1, cut = 'all',
   const {server, port} = await start(0);
   const profile = mkdtempSync(join(tmpdir(), 'faceless-chrome-'));
   const chrome = spawn(browserBinary(), ['--headless', '--remote-debugging-port=0', '--hide-scrollbars', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});
+  const closed = new Promise(resolve => chrome.once('close', resolve));
   const close = async () => {
     server.close(); server.closeAllConnections?.();      // do not wait for the browser's idle connections to time out
-    chrome.kill(); await new Promise(r => chrome.exitCode === null ? chrome.once('exit', r) : r());
+    chrome.kill(); await closed;
     try {
       rmSync(profile, {recursive: true, force: true, maxRetries: 10, retryDelay: 200});
     } catch (error) {
@@ -28,8 +29,9 @@ export async function openDraft(project, {width, height, scale = 1, cut = 'all',
     const wsUrl = await new Promise((ok, bad) => {
       let log = '';
       chrome.stderr.on('data', chunk => { log += chunk; const m = /DevTools listening on (ws:\/\/\S+)/.exec(log); if (m) ok(m[1]); });
-      chrome.on('exit', () => bad(Error('Chrome exited before it was ready:\n' + log)));
-      setTimeout(() => bad(Error('Chrome did not start within 20s')), 20000);
+      chrome.once('error', bad);
+      chrome.once('close', () => bad(Error('Chrome exited before it was ready:\n' + log)));
+      setTimeout(() => bad(Error('Chrome did not start within 20s')), 20000).unref();
     });
     const socket = new WebSocket(wsUrl), pending = new Map();
     let nextId = 0;

@@ -42,6 +42,7 @@ sudo apt-get update
 sudo apt-get install -y ffmpeg git-lfs pipx libnss3 libgbm1 libatk-bridge2.0-0 libasound2 libegl1 libegl-mesa0 libgl1-mesa-dri
 pipx install uv
 export PATH="$HOME/.local/bin:$PATH"
+git lfs install --local
 npm run setup
 npm run dashboard
 ```
@@ -50,7 +51,7 @@ Open port `4600` in the **Ports** tab with visibility set to **Private**. Use th
 
 ### Choose the dashboard editor
 
-The `Fix Now` and `Make a new version` buttons use Claude Code by default. To use Codex, install and sign in to the [Codex CLI](https://developers.openai.com/codex/cli), then start the dashboard with:
+The `Fix Now` and `Make a new version` buttons use Claude Code by default. To use Codex, install the CLI and sign in. [Codex CLI setup](https://developers.openai.com/codex/cli)
 
 ```sh
 CONTENTSKILLS_EDIT_AGENT=codex npm run dashboard
