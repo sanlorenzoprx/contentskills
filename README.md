@@ -39,7 +39,7 @@ Open a Codespace for this fork. In the default Codespaces image, run these comma
 ```sh
 nvm install 22
 sudo apt-get update
-sudo apt-get install -y ffmpeg git-lfs pipx libnss3 libgbm1 libatk-bridge2.0-0 libasound2
+sudo apt-get install -y ffmpeg git-lfs pipx libnss3 libgbm1 libatk-bridge2.0-0 libasound2 libegl1 libegl-mesa0 libgl1-mesa-dri
 pipx install uv
 export PATH="$HOME/.local/bin:$PATH"
 npm run setup

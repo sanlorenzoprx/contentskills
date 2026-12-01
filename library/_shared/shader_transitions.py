@@ -22,7 +22,9 @@ file: library/themes/<theme>/transitions/theme_transitions.py, read by load_them
 
   python library/_shared/shader_transitions.py            # self-test: p=0 is A, p=1 is B, deterministic
 """
+import os
 import re
+import sys
 import numpy as np
 import moderngl
 
@@ -696,7 +698,9 @@ def _find(name):
 class _Engine:
     """One offscreen context, reused. Programs, meshes and render targets are built on first use."""
     def __init__(self):
-        self.ctx = moderngl.create_standalone_context(require=330)   # raises if this machine cannot give us OpenGL 3.3
+        # The Linux default requires X11. A headless machine can render the same shaders through EGL.
+        options = {'backend': 'egl'} if sys.platform == 'linux' and not os.environ.get('DISPLAY') else {}
+        self.ctx = moderngl.create_standalone_context(require=330, **options)
         self.programs, self.meshes, self.targets = {}, {}, {}
         self.quad = self.ctx.buffer(np.float32([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]).tobytes())
 
